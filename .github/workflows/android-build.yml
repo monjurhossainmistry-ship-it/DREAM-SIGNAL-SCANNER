@@ -34,6 +34,33 @@ jobs:
       - name: Extract Android source archive
         run: unzip -q DREAM_SIGNAL_SCANNER_BUILD_READY_0.17.1_ALPHA.zip -d .
 
+      - name: Fix Java and Kotlin JVM targets
+        working-directory: DREAM_SIGNAL_SCANNER_SOURCE
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("app/build.gradle.kts")
+          s = p.read_text()
+
+          if "sourceCompatibility" not in s:
+              s = s.replace(
+                  "android {",
+                  """android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }""",
+                  1
+              )
+
+          p.write_text(s)
+          print("Java and Kotlin JVM targets set to 17")
+          PY
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
         with:
